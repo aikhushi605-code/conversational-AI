@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="A modern, high-performance AI Chatbot powered by Google Gemini and Python Flask.">
+    <title>Gemini AI Assistant</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Highlight.js CSS for Syntax Highlighting -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="app-layout">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="brand">
+                    <div class="brand-icon">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5L12 2Z" fill="url(#sparkle-grad)"/>
+                            <defs>
+                                <linearGradient id="sparkle-grad" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
+                                    <stop stop-color="#818CF8"/>
+                                    <stop offset="0.5" stop-color="#C084FC"/>
+                                    <stop offset="1" stop-color="#F472B6"/>
+                                </linearGradient>
+                            </defs>
+                        </svg>
+                    </div>
+                    <div class="brand-text">
+                        <h2>Gemini AI</h2>
+                        <span class="version-badge">v2.5 Flash</span>
+                    </div>
+                </div>
+                <button class="icon-btn close-sidebar-btn" id="close-sidebar-btn" title="Close Sidebar">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <div class="sidebar-action">
+                <button class="new-chat-btn" id="new-chat-btn">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+                    <span>New Chat</span>
+                </button>
+            </div>
+
+            <!-- Quick Starters & Prompts -->
+            <div class="sidebar-section">
+                <h3 class="section-title">Quick Prompts</h3>
+                <div class="quick-prompts-list">
+                    <button class="prompt-chip" data-prompt="Explain how neural networks work in simple terms with an analogy.">
+                        <span class="chip-icon">💡</span>
+                        <span class="chip-text">Explain Neural Networks</span>
+                    </button>
+                    <button class="prompt-chip" data-prompt="Write a Python Flask endpoint that handles JSON file uploads securely.">
+                        <span class="chip-icon">🐍</span>
+                        <span class="chip-text">Python Flask Upload API</span>
+                    </button>
+                    <button class="prompt-chip" data-prompt="Help me brainstorm 5 innovative SaaS project ideas using AI.">
+                        <span class="chip-icon">🚀</span>
+                        <span class="chip-text">SaaS Project Ideas</span>
+                    </button>
+                    <button class="prompt-chip" data-prompt="Draft a polite email asking for a project deadline extension.">
+                        <span class="chip-icon">✉️</span>
+                        <span class="chip-text">Deadline Extension Email</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- System Info & Status -->
+            <div class="sidebar-footer">
+                <div class="status-card" id="api-status-card">
+                    <div class="status-dot pulsing"></div>
+                    <div class="status-info">
+                        <span class="status-title" id="status-title">Checking System...</span>
+                        <span class="status-sub" id="status-sub">Backend API connection</span>
+                    </div>
+                </div>
+
+                <div class="footer-actions">
+                    <button class="theme-toggle-btn" id="theme-toggle-btn" title="Toggle Light/Dark Theme">
+                        <svg class="sun-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+                        <svg class="moon-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                        <span id="theme-label">Dark Mode</span>
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Chat Area -->
+        <main class="main-chat">
+            <!-- Top Navbar -->
+            <header class="top-nav">
+                <div class="nav-left">
+                    <button class="icon-btn mobile-menu-btn" id="mobile-menu-btn" title="Open Sidebar">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
+                    </button>
+                    <div class="model-selector-wrapper">
+                        <select id="model-select" class="model-select" title="Select Gemini Model">
+                            <option value="gemini-2.5-flash" selected>Gemini 2.5 Flash (Fastest & Smartest)</option>
+                            <option value="gemini-1.5-flash">Gemini 1.5 Flash (Standard)</option>
+                            <option value="gemini-1.5-pro">Gemini 1.5 Pro (Complex Reasoning)</option>
+                        </select>
+                        <span class="select-arrow">▼</span>
+                    </div>
+                </div>
+
+                <div class="nav-right">
+                    <button class="nav-action-btn secondary-btn" id="clear-chat-btn" title="Clear Chat History">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M10 11v6M14 11v6"/></svg>
+                        <span>Clear Chat</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- API Warning Notice (Shown when API Key is missing) -->
+            <div class="api-notice banner-warning hidden" id="api-notice">
+                <div class="notice-content">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0zM12 9v4M12 17h.01"/></svg>
+                    <div>
+                        <strong>API Key Setup Required:</strong>
+                        <span>Please set your <code>GEMINI_API_KEY</code> in the backend <code>.env</code> file. Get a free key from <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">Google AI Studio</a>.</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Chat Content Feed -->
+            <div class="chat-viewport" id="chat-viewport">
+                <!-- Welcome Screen -->
+                <div class="welcome-container" id="welcome-screen">
+                    <div class="hero-avatar">
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5L12 2Z" fill="url(#hero-grad)"/>
+                            <defs>
+                                <linearGradient id="hero-grad" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
+                                    <stop stop-color="#6366F1"/>
+                                    <stop offset="0.5" stop-color="#A855F7"/>
+                                    <stop offset="1" stop-color="#EC4899"/>
+                                </linearGradient>
+                            </defs>
+                        </svg>
+                    </div>
+                    <h1>What can I help with today?</h1>
+                    <p class="hero-subtitle">Ask anything, write code, analyze ideas, or generate creative content with Gemini AI.</p>
+
+                    <div class="starter-grid">
+                        <div class="starter-card" data-prompt="Write a modern HTML and CSS layout for a responsive dashboard.">
+                            <div class="card-icon">💻</div>
+                            <div class="card-text">
+                                <h4>Code & Design</h4>
+                                <p>Generate clean HTML, CSS, JavaScript or Python code</p>
+                            </div>
+                        </div>
+                        <div class="starter-card" data-prompt="Explain the difference between SQL and NoSQL databases with examples.">
+                            <div class="card-icon">🧠</div>
+                            <div class="card-text">
+                                <h4>Learn & Explore</h4>
+                                <p>Deep dive into technical concepts and explanations</p>
+                            </div>
+                        </div>
+                        <div class="starter-card" data-prompt="Summarize the key benefits of using asynchronous programming in web servers.">
+                            <div class="card-icon">⚡</div>
+                            <div class="card-text">
+                                <h4>Summarize & Refine</h4>
+                                <p>Condense articles, generate bullet points or highlights</p>
+                            </div>
+                        </div>
+                        <div class="starter-card" data-prompt="Draft a professional response to a client requesting a status update on their project.">
+                            <div class="card-icon">✍️</div>
+                            <div class="card-text">
+                                <h4>Write & Draft</h4>
+                                <p>Draft emails, reports, documentation, or creative copy</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Active Conversation Messages -->
+                <div class="messages-list" id="messages-list">
+                    <!-- Dynamic Messages standard rendering -->
+                </div>
+
+                <!-- Bouncing Dots Typing Indicator -->
+                <div class="typing-container hidden" id="typing-indicator">
+                    <div class="avatar ai-avatar">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5L12 2Z" fill="#A855F7"/></svg>
+                    </div>
+                    <div class="typing-bubble">
+                        <span class="dot"></span>
+                        <span class="dot"></span>
+                        <span class="dot"></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Input Area Footer -->
+            <div class="input-area-wrapper">
+                <div class="input-container">
+                    <textarea 
+                        id="user-input" 
+                        placeholder="Message Gemini AI..." 
+                        rows="1" 
+                        maxlength="4000"
+                    ></textarea>
+                    
+                    <div class="input-actions">
+                        <span class="input-hint">Press <strong>Enter</strong> to send, <strong>Shift + Enter</strong> for line break</span>
+                        <button class="send-btn" id="send-btn" title="Send Message" disabled>
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="footer-disclaimer">
+                    Gemini AI can make mistakes. Verify important facts and information.
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Clear Chat Confirmation Modal -->
+    <div class="modal-overlay hidden" id="clear-modal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3>Clear Chat History?</h3>
+                <button class="icon-btn" id="close-modal-btn">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to clear all messages from the current conversation? This action cannot be undone.</p>
+            </div>
+            <div class="modal-footer">
+                <button class="secondary-btn" id="cancel-clear-btn">Cancel</button>
+                <button class="danger-btn" id="confirm-clear-btn">Clear Conversation</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <!-- Third Party Scripts: Marked.js for Markdown, Highlight.js for syntax code highlighting -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/11.1.1/marked.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    
+    <!-- Custom Application JS -->
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
